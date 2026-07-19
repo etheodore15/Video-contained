@@ -40,6 +40,22 @@ Already have a Chrome/Chromium and don't want `playwright install`? Point at it:
 CHROMIUM_PATH=/path/to/chrome node server.js
 ```
 
+## Deploy to Render (no computer needed — works from a phone)
+
+The repo includes a `Dockerfile` and `render.yaml` blueprint, so Render can build
+and host the renderer for you:
+
+1. Go to **render.com** and sign up (free; you can log in with GitHub).
+2. **New → Blueprint**, choose the `etheodore15/Video-contained` repo, and **Apply**.
+   Render reads `render.yaml` and builds the `video-contained-renderer` service.
+3. When it's live, open the service and copy its URL
+   (e.g. `https://video-contained-renderer.onrender.com`).
+4. In the app, paste that URL into **Cloudflare Worker URL**. Done.
+
+Free-tier notes: the service **sleeps after ~15 min idle**, so the first request
+after a pause takes ~30–60 s to wake it; and it renders up to `MAX_CONCURRENCY`
+(default 2) pages at once to stay within 512 MB.
+
 ## API
 
 ```

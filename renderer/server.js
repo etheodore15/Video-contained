@@ -20,6 +20,23 @@ import { detectVideosFromDocument, VIDEO_EXTENSIONS } from '../assets/detect.js'
 const PORT = Number(process.env.PORT || 8787);
 const NAV_TIMEOUT = Number(process.env.NAV_TIMEOUT_MS || 30000);
 const SETTLE_MS = Number(process.env.SETTLE_MS || 1500);
+// Cap concurrent renders so a small host (e.g. Render's free 512 MB) doesn't OOM.
+const MAX_CONCURRENCY = Number(process.env.MAX_CONCURRENCY || 2);
+
+let active = 0;
+const waiters = [];
+function acquire() {
+  if (active < MAX_CONCURRENCY) {
+    active += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => waiters.push(resolve));
+}
+function release() {
+  const next = waiters.shift();
+  if (next) next();
+  else active -= 1;
+}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -176,6 +193,7 @@ const server = http.createServer(async (req, res) => {
     return send({ ok: false, url: target, error: 'Refusing to fetch a private or local host.' }, 400);
   }
 
+  await acquire();
   try {
     const result = await scanUrl(target);
     return send(result);
@@ -187,6 +205,8 @@ const server = http.createServer(async (req, res) => {
       status: null,
       error: err && err.message ? err.message : 'Render failed',
     });
+  } finally {
+    release();
   }
 });
 
