@@ -86,6 +86,18 @@ Paste that URL into the app (it's saved in your browser). Leave the field blank 
 proxies. The Worker's detection mirrors `assets/detect.js` and is verified against Cloudflare's real
 `HTMLRewriter` in `worker`-parity tests.
 
+### JavaScript-rendered pages (SPAs, file hosts)
+
+Source scanning — including the Worker — reads the HTML the server sends. Pages
+that build their content with **JavaScript** (single-page apps, file hosts like
+Gofile) serve a near-empty shell in that HTML, so the video isn't there yet and
+the count reads `0`. To check those, run the **headless rendering backend**
+(`renderer/`): it loads each page in a real browser so the page's own JavaScript
+runs, then detects on the rendered DOM. It exposes the same API, so it plugs into
+the same **Cloudflare Worker URL** field. See **[`renderer/README.md`](renderer/README.md)**.
+
+Only check URLs you own or are authorized to check.
+
 ### Scan depth
 
 The **Scan depth** control bounds how much of each page is read (Fast 200 KB / Standard 1 MB / Full).
@@ -124,6 +136,8 @@ assets/style.css                 styles
 worker/video-worker.js           Cloudflare Worker: server-side streaming scan
 worker/wrangler.toml             Worker deploy config
 worker/README.md                 Worker deploy guide
+renderer/server.js               Headless-browser renderer for JS-rendered pages
+renderer/README.md               Renderer run guide
 test/                            node:test suites (run against linkedom)
 .github/workflows/deploy-pages.yml   builds & publishes to GitHub Pages
 ```

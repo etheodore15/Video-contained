@@ -42,6 +42,7 @@ const VIA_LABELS = {
   jsonLd: 'JSON-LD',
   embedObject: 'embed/object',
   directLink: 'video link',
+  fileListing: 'video file',
 };
 
 // --- helpers ---

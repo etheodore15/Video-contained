@@ -1,0 +1,17 @@
+{
+  "name": "video-contained-renderer",
+  "version": "1.0.0",
+  "description": "Headless-browser rendering backend for Video Contained. Renders each page (runs its own JS) and detects videos on the rendered DOM.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "linkedom": "^0.18.5",
+    "playwright": "^1.48.0"
+  }
+}
