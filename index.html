@@ -61,6 +61,24 @@
         </div>
       </section>
 
+      <!-- Check a pasted list of URLs -->
+      <section class="card list-card">
+        <h2>Check a list of URLs</h2>
+        <p class="section-hint">
+          Paste full URLs — one per line, or separated by commas or spaces. Each is checked and
+          added to the results below. Only check URLs you own or are authorized to check.
+        </p>
+        <form id="list-form" autocomplete="off">
+          <textarea
+            id="url-list"
+            rows="7"
+            spellcheck="false"
+            placeholder="https://gofile.io/d/AbC123&#10;https://example.com/watch/xyz&#10;https://…"
+          ></textarea>
+          <button type="submit" class="primary">Check list</button>
+        </form>
+      </section>
+
       <!-- Generate & check a batch -->
       <section class="card form-card">
         <h2>Generate &amp; check a batch</h2>

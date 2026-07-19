@@ -1,4 +1,4 @@
-import { generateUrls, normalizeBase } from './generate.js';
+import { generateUrls, urlToTarget, parseUrlList } from './generate.js';
 import { detectVideos } from './detect.js';
 import { fetchViaProxy, PROXIES } from './proxy.js';
 import { fetchViaWorker, validWorkerUrl } from './worker.js';
@@ -11,6 +11,8 @@ const CONCURRENCY = 6; // parallel fetches; kept modest so public proxies don't 
 // --- element refs ---
 const singleForm = document.getElementById('single-form');
 const singleUrl = document.getElementById('single-url');
+const listForm = document.getElementById('list-form');
+const urlListInput = document.getElementById('url-list');
 const batchForm = document.getElementById('check-form');
 const baseInput = document.getElementById('base');
 const countInput = document.getElementById('count');
@@ -284,19 +286,25 @@ batchForm.addEventListener('submit', (event) => {
 
 singleForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  let origin;
-  const raw = singleUrl.value.trim();
-  try {
-    // Validate + normalize, but keep the full path the user entered.
-    normalizeBase(raw); // throws on bad scheme / host
-    origin = new URL(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw : `https://${raw}`);
-  } catch (err) {
-    setStatus(err.message || 'Enter a valid URL.', 'error');
+  const target = urlToTarget(singleUrl.value);
+  if (!target) {
+    setStatus('Enter a valid http(s) URL.', 'error');
     return;
   }
-  const url = origin.href;
-  const slug = origin.pathname.split('/').filter(Boolean).pop() || origin.hostname;
-  runBatch([{ slug, url }], proxySelect.value, 'Testing 1 URL');
+  runBatch([target], proxySelect.value, 'Testing 1 URL');
+});
+
+listForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const targets = parseUrlList(urlListInput.value);
+  if (!targets.length) {
+    setStatus('No valid URLs found — paste full URLs, one per line.', 'error');
+    return;
+  }
+  if (targets.length > MAX_URLS) {
+    targets.length = MAX_URLS; // bound the batch
+  }
+  runBatch(targets, proxySelect.value, `Checking ${targets.length} pasted URL${targets.length === 1 ? '' : 's'}`);
 });
 
 exampleBtns.forEach((btn) => {

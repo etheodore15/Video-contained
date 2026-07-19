@@ -59,6 +59,53 @@ export function normalizeBase(rawBase) {
 }
 
 /**
+ * Turn one user-supplied URL string into a { slug, url } target. The slug is the
+ * last non-empty path segment (e.g. the file code), falling back to the hostname.
+ * Returns null if the string isn't a usable http(s) URL.
+ * @param {string} raw
+ * @returns {{ slug: string, url: string } | null}
+ */
+export function urlToTarget(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed);
+  // For schemeless input, require a host-like token (a dot before any path) so
+  // stray words in a pasted blob don't become https://word targets.
+  if (!hasScheme && !trimmed.split('/')[0].includes('.')) return null;
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+  let u;
+  try {
+    u = new URL(candidate);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (!u.hostname) return null;
+  const slug = u.pathname.split('/').filter(Boolean).pop() || u.hostname;
+  return { slug, url: u.href };
+}
+
+/**
+ * Parse a blob of pasted text into unique { slug, url } targets. Splits on
+ * newlines, commas, or whitespace; ignores anything that isn't a valid URL.
+ * @param {string} text
+ * @returns {Array<{ slug: string, url: string }>}
+ */
+export function parseUrlList(text) {
+  if (typeof text !== 'string') return [];
+  const seen = new Set();
+  const out = [];
+  for (const piece of text.split(/[\s,]+/)) {
+    const target = urlToTarget(piece);
+    if (!target || seen.has(target.url)) continue;
+    seen.add(target.url);
+    out.push(target);
+  }
+  return out;
+}
+
+/**
  * Build `count` unique URLs of the form {origin}/a/{slug}.
  * @param {string} rawBase
  * @param {number} count
