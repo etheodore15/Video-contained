@@ -1,0 +1,20 @@
+{
+  "name": "video-contained",
+  "version": "1.0.0",
+  "description": "Generate a batch of /a/{6-letter} URLs from a base host and detect how many videos each page contains.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.19.2"
+  },
+  "license": "MIT"
+}
