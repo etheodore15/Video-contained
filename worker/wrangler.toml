@@ -1,0 +1,9 @@
+name = "video-contained-worker"
+main = "video-worker.js"
+compatibility_date = "2024-11-01"
+
+# No bindings, no secrets — this Worker only fetches a URL and returns counts.
+# Deploy with:  wrangler deploy
+# After deploy, wrangler prints a URL like:
+#   https://video-contained-worker.<your-subdomain>.workers.dev
+# Paste that into the app's "Cloudflare Worker URL" field.

@@ -111,6 +111,19 @@
           tags and Open Graph markers usually live, so large pages don't slow the batch. Use
           <strong>Full</strong> if a page might embed a video far down the body.
         </p>
+        <label for="worker">Cloudflare Worker URL (optional)</label>
+        <input
+          id="worker"
+          type="url"
+          inputmode="url"
+          placeholder="https://video-contained-worker.you.workers.dev"
+        />
+        <p class="section-hint worker-note">
+          Paste a deployed <a href="https://github.com/etheodore15/Video-contained/tree/main/worker" target="_blank" rel="noopener">Video Contained Worker</a>
+          URL for the fastest, most reliable checks — it scans each page server-side and returns
+          just the counts, skipping the public proxies entirely. Leave blank to use the proxies
+          above. Saved in your browser.
+        </p>
         <p class="section-hint proxy-note">
           Pages are fetched through a public CORS proxy because a static site can't read
           cross-origin HTML on its own. <strong>Auto</strong> tries several proxies in turn and

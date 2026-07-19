@@ -65,8 +65,32 @@ or briefly down, the **Auto** setting tries several in turn (AllOrigins → cors
 and uses the first that responds.
 
 These public proxies are **best-effort**: if a check fails, try again shortly or switch the proxy
-in the dropdown. For heavy or reliable use, host your own proxy (e.g. a Cloudflare Worker) and it
-can be used in place of the public ones.
+in the dropdown.
+
+### Fastest, most reliable: the Cloudflare Worker (optional)
+
+For speed and reliability, deploy the included Worker (`worker/`) and paste its URL into the app's
+**Cloudflare Worker URL** field. Instead of pulling each page's full HTML through a public proxy,
+the Worker fetches the page server-side, scans it **as it streams** with `HTMLRewriter`, sends a
+`Range` request so the origin only returns the **top of the page**, and returns **just the counts**
+(a few bytes). No proxy hop, no full-page download to the browser.
+
+Deploy in ~2 minutes — see **[`worker/README.md`](worker/README.md)**:
+
+```bash
+npm install -g wrangler && wrangler login
+cd worker && wrangler deploy      # prints https://video-contained-worker.<you>.workers.dev
+```
+
+Paste that URL into the app (it's saved in your browser). Leave the field blank to use the public
+proxies. The Worker's detection mirrors `assets/detect.js` and is verified against Cloudflare's real
+`HTMLRewriter` in `worker`-parity tests.
+
+### Scan depth
+
+The **Scan depth** control bounds how much of each page is read (Fast 200 KB / Standard 1 MB / Full).
+We only read the page *source* and stop early once the cap is reached, so large pages don't slow a
+batch. Video markers almost always sit near the top of the document.
 
 ## Run it locally
 
@@ -93,9 +117,13 @@ video-detection signal including de-duplication.
 index.html                       landing page (Test-a-URL + batch + results)
 assets/generate.js               slug + URL generation, base normalization
 assets/detect.js                 HTML document → video count (DOM-based)
-assets/proxy.js                  CORS-proxy fetch with multi-proxy fallback
+assets/proxy.js                  CORS-proxy fetch with multi-proxy fallback + byte cap
+assets/worker.js                 client for the optional Cloudflare Worker
 assets/app.js                    UI wiring, concurrency, filtering, rendering
 assets/style.css                 styles
+worker/video-worker.js           Cloudflare Worker: server-side streaming scan
+worker/wrangler.toml             Worker deploy config
+worker/README.md                 Worker deploy guide
 test/                            node:test suites (run against linkedom)
 .github/workflows/deploy-pages.yml   builds & publishes to GitHub Pages
 ```

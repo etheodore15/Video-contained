@@ -1,6 +1,9 @@
 import { generateUrls, normalizeBase } from './generate.js';
 import { detectVideos } from './detect.js';
 import { fetchViaProxy, PROXIES } from './proxy.js';
+import { fetchViaWorker, validWorkerUrl } from './worker.js';
+
+const WORKER_STORAGE_KEY = 'vc.workerUrl';
 
 const MAX_URLS = 100;
 const CONCURRENCY = 6; // parallel fetches; kept modest so public proxies don't rate-limit
@@ -14,6 +17,7 @@ const countInput = document.getElementById('count');
 const submitBtn = document.getElementById('submit-btn');
 const proxySelect = document.getElementById('proxy');
 const depthSelect = document.getElementById('depth');
+const workerInput = document.getElementById('worker');
 const statusEl = document.getElementById('status');
 const resultsSection = document.getElementById('results-section');
 const summaryEl = document.getElementById('summary');
@@ -164,13 +168,36 @@ async function mapWithConcurrency(items, limit, worker, onProgress) {
   return results;
 }
 
-function currentMaxBytes() {
-  const v = Number(depthSelect ? depthSelect.value : 1000000);
-  return v > 0 ? v : Infinity; // 0 => Full (no cap)
+function currentDepthBytes() {
+  return Number(depthSelect ? depthSelect.value : 1000000) || 0; // 0 => Full (no cap)
+}
+
+function currentWorkerUrl() {
+  return validWorkerUrl(workerInput ? workerInput.value : '');
 }
 
 async function processOne({ slug, url }, proxyKey) {
-  const page = await fetchViaProxy(url, proxyKey, { maxBytes: currentMaxBytes() });
+  const bytes = currentDepthBytes();
+  const workerBase = currentWorkerUrl();
+
+  // Fast path: a configured Worker scans server-side and returns counts directly.
+  if (workerBase) {
+    const w = await fetchViaWorker(workerBase, url, bytes);
+    return {
+      slug,
+      url,
+      status: w.status,
+      reachable: w.reachable,
+      error: w.reachable ? null : w.error,
+      hasVideo: w.hasVideo,
+      videoCount: w.videoCount,
+      breakdown: w.breakdown,
+      elapsedMs: Math.round(w.elapsedMs),
+    };
+  }
+
+  // Default path: fetch source via CORS proxy, detect in the browser.
+  const page = await fetchViaProxy(url, proxyKey, { maxBytes: bytes > 0 ? bytes : Infinity });
   let detection = { count: 0, hasVideo: false, breakdown: null };
   if (page.html) {
     try {
@@ -289,6 +316,27 @@ chips.forEach((chip) => {
     renderRows();
   });
 });
+
+// Remember the Worker URL between visits.
+if (workerInput) {
+  try {
+    const saved = localStorage.getItem(WORKER_STORAGE_KEY);
+    if (saved) workerInput.value = saved;
+  } catch {
+    /* localStorage may be unavailable */
+  }
+  const persist = () => {
+    try {
+      const v = validWorkerUrl(workerInput.value);
+      if (v) localStorage.setItem(WORKER_STORAGE_KEY, v);
+      else localStorage.removeItem(WORKER_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+  workerInput.addEventListener('change', persist);
+  workerInput.addEventListener('blur', persist);
+}
 
 // Expose proxy labels for anyone inspecting the console.
 if (typeof window !== 'undefined') window.__PROXIES__ = Object.keys(PROXIES);
