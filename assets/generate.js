@@ -1,18 +1,23 @@
-'use strict';
+// URL + slug generation. Universal: runs in the browser and in Node (>=20),
+// both of which expose a Web Crypto `crypto` global.
 
-const crypto = require('crypto');
+// 6 characters, letters OR numbers, upper and lower case.
+// No dashes. 62-character alphabet => 62^6 ≈ 56.8 billion combinations.
+export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+export const SLUG_LENGTH = 6;
 
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-const SLUG_LENGTH = 6;
+function randomBytes(n) {
+  const arr = new Uint8Array(n);
+  (globalThis.crypto || crypto).getRandomValues(arr);
+  return arr;
+}
 
 /**
- * Generate a single slug: 6 letters, upper and lower case only.
- * No digits, no dashes. Uses a rejection-free unbiased draw over the
- * 52-character alphabet.
+ * Generate one slug: 6 alphanumeric characters (A–Z a–z 0–9), no dashes.
  * @returns {string}
  */
-function generateSlug() {
-  const bytes = crypto.randomBytes(SLUG_LENGTH);
+export function generateSlug() {
+  const bytes = randomBytes(SLUG_LENGTH);
   let slug = '';
   for (let i = 0; i < SLUG_LENGTH; i += 1) {
     slug += ALPHABET[bytes[i] % ALPHABET.length];
@@ -22,18 +27,18 @@ function generateSlug() {
 
 /**
  * Normalize a user-supplied base into an origin like "https://example.com".
- * Accepts "example.com", "http://example.com", "https://example.com/",
- * "https://example.com/anything" (path is discarded).
+ * Accepts "example.com", "http://example.com/", "https://example.com/path"
+ * (any path is discarded). Rejects non-http(s) schemes.
  * @param {string} rawBase
- * @returns {string} normalized origin without a trailing slash
+ * @returns {string} origin with no trailing slash
  */
-function normalizeBase(rawBase) {
+export function normalizeBase(rawBase) {
   if (typeof rawBase !== 'string' || rawBase.trim() === '') {
     throw new Error('A base URL is required.');
   }
   let candidate = rawBase.trim();
-  // Only assume https:// when the input carries no scheme at all. If a scheme
-  // is present (e.g. ftp://) keep it so the protocol check below can reject it.
+  // Only assume https:// when no scheme is present; keep an existing scheme
+  // (e.g. ftp://) so the protocol check below can reject it.
   if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(candidate)) {
     candidate = `https://${candidate}`;
   }
@@ -41,10 +46,9 @@ function normalizeBase(rawBase) {
   let parsed;
   try {
     parsed = new URL(candidate);
-  } catch (err) {
+  } catch {
     throw new Error(`"${rawBase}" is not a valid URL.`);
   }
-
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('Only http and https URLs are supported.');
   }
@@ -60,7 +64,7 @@ function normalizeBase(rawBase) {
  * @param {number} count
  * @returns {Array<{ slug: string, url: string }>}
  */
-function generateUrls(rawBase, count) {
+export function generateUrls(rawBase, count) {
   const origin = normalizeBase(rawBase);
   const n = Number(count);
   if (!Number.isInteger(n) || n < 1) {
@@ -69,8 +73,6 @@ function generateUrls(rawBase, count) {
 
   const seen = new Set();
   const results = [];
-  // The 52^6 (~19.7B) keyspace makes collisions vanishingly unlikely,
-  // but dedupe anyway so the requested count is always distinct.
   let guard = 0;
   while (results.length < n && guard < n * 50) {
     const slug = generateSlug();
@@ -81,11 +83,3 @@ function generateUrls(rawBase, count) {
   }
   return results;
 }
-
-module.exports = {
-  ALPHABET,
-  SLUG_LENGTH,
-  generateSlug,
-  normalizeBase,
-  generateUrls,
-};

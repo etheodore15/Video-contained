@@ -1,9 +1,18 @@
 # 🎥 Video Contained
 
-A small web app with a **public landing page** that generates a user-chosen number of URLs
-from a base host, fetches each page's source, and reports **whether the page contains a video
-and how many videos it contains**. Results come back as a **filterable, sortable list**, each
-row linking to the checked URL.
+A **static web app** that generates a user-chosen number of URLs from a base host, fetches each
+page, and reports **whether the page contains a video and how many videos it contains** — plus a
+**"Test a known URL"** box to check any single page directly. Results come back as a
+**filterable, sortable list**, each row linking to the checked URL.
+
+Everything runs **in the browser**, so it deploys to **GitHub Pages** with no server.
+
+## Live site
+
+**https://etheodore15.github.io/Video-contained/**
+
+(Published automatically from the default branch by the GitHub Actions workflow in
+`.github/workflows/deploy-pages.yml`.)
 
 ## The URL format
 
@@ -13,15 +22,23 @@ Every generated URL follows this exact shape:
 https://{host}/a/{slug}
 ```
 
-where `{slug}` is a **6-letter randomized sequence** — upper and lower case letters only,
-**no digits, no dashes** (alphabet `A–Z a–z`, ~19.7 billion combinations).
+where `{slug}` is a **6-character randomized sequence — letters or numbers, upper and lower
+case, no dashes** (alphabet `A–Z a–z 0–9`, 62⁶ ≈ 56.8 billion combinations).
 
-You enter a base host (e.g. `example.com`) and a count (e.g. `20`); the app generates 20
-distinct URLs like `https://example.com/a/AbCdEf` and processes each.
+Enter a base host (e.g. `example.com`) and a count (e.g. `20`); the app generates 20 distinct
+URLs like `https://example.com/a/Ab3xY9` and checks each.
+
+## Two ways to check
+
+- **Test a known URL** — paste any full page URL and check it directly. Good for confirming the
+  detector works (the example buttons check a w3schools video page, a Vimeo video, and
+  `example.com`).
+- **Generate & check a batch** — enter a host and a count; the app builds that many
+  `/a/{slug}` URLs and checks them all.
 
 ## What counts as a "video"
 
-For each fetched page the detector inspects the HTML source and counts distinct video sources:
+For each fetched page the detector inspects the HTML and counts distinct video sources:
 
 | Signal | Example |
 | --- | --- |
@@ -34,75 +51,53 @@ For each fetched page the detector inspects the HTML source and counts distinct 
 
 The same source referenced two ways (e.g. a `<video>` and a matching `og:video`) is counted once.
 
-## Running locally
+## Filtering the results
+
+- Free-text filter on slug / URL
+- Chips: **All / Has video / No video / Reachable / Errors**
+- Sort by original order, most/fewest videos, or slug A→Z
+
+## How pages are fetched (and the proxy caveat)
+
+A browser can't read cross-origin HTML on its own, and GitHub Pages can't run a backend. So pages
+are fetched through a **public CORS proxy**. Because any single free proxy is often rate-limited
+or briefly down, the **Auto** setting tries several in turn (AllOrigins → cors.sh → corsproxy.io)
+and uses the first that responds.
+
+These public proxies are **best-effort**: if a check fails, try again shortly or switch the proxy
+in the dropdown. For heavy or reliable use, host your own proxy (e.g. a Cloudflare Worker) and it
+can be used in place of the public ones.
+
+## Run it locally
+
+It's static — any static file server works:
 
 ```bash
-npm install
-npm start
-# open http://localhost:3000
+python3 -m http.server 3000    # then open http://localhost:3000
+# or:  npx serve .
 ```
-
-Then enter a host and a count on the landing page, and click **Generate & check**.
-
-### Configuration (environment variables)
-
-| Var | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `3000` | HTTP port |
-| `MAX_URLS` | `100` | Max URLs per request |
-| `CONCURRENCY` | `8` | Parallel fetches |
-| `FETCH_TIMEOUT_MS` | `12000` | Per-URL fetch timeout |
-
-## API
-
-`POST /api/check`
-
-```json
-{ "base": "example.com", "count": 10 }
-```
-
-Response:
-
-```json
-{
-  "summary": { "origin": "https://example.com", "requested": 10, "processed": 10,
-               "withVideo": 3, "reachable": 8, "totalVideos": 5, "elapsedMs": 2100 },
-  "results": [
-    { "slug": "AbCdEf", "url": "https://example.com/a/AbCdEf", "finalUrl": "...",
-      "status": 200, "reachable": true, "error": null, "hasVideo": true,
-      "videoCount": 2, "breakdown": { "videoTag": 1, "iframe": 1, "openGraph": 0,
-      "jsonLd": 0, "embedObject": 0, "directLink": 0 }, "elapsedMs": 340 }
-  ]
-}
-```
-
-`GET /api/health` → `{ "status": "ok", "maxUrls": 100 }`
-
-## Safety notes
-
-Pages are fetched **server-side** (a browser can't read cross-origin HTML). To avoid being used
-as an SSRF proxy, the fetcher refuses `localhost`, `*.local`, and any host that resolves to a
-private, loopback, link-local, or reserved IP range. Responses are size-capped (3 MB) and
-time-limited, and each request is bounded by `MAX_URLS` and `CONCURRENCY`.
 
 ## Tests
 
 ```bash
+npm install   # dev-only: linkedom, to parse HTML in Node
 npm test
 ```
 
-Covers slug generation (format + uniqueness), base normalization, and every video-detection
-signal including de-duplication.
+Covers slug generation (alphanumeric format + uniqueness), base normalization, and every
+video-detection signal including de-duplication.
 
 ## Project layout
 
 ```
-server.js              Express app + /api/check orchestration
-lib/urlGenerator.js    slug + URL generation, base normalization
-lib/videoDetector.js   HTML → video count
-lib/fetchPage.js       size/time-capped fetch with SSRF guard
-public/                landing page (index.html, style.css, app.js)
-test/                  node:test suites
+index.html                       landing page (Test-a-URL + batch + results)
+assets/generate.js               slug + URL generation, base normalization
+assets/detect.js                 HTML document → video count (DOM-based)
+assets/proxy.js                  CORS-proxy fetch with multi-proxy fallback
+assets/app.js                    UI wiring, concurrency, filtering, rendering
+assets/style.css                 styles
+test/                            node:test suites (run against linkedom)
+.github/workflows/deploy-pages.yml   builds & publishes to GitHub Pages
 ```
 
 ## License

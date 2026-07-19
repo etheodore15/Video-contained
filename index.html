@@ -6,9 +6,9 @@
     <title>Video Contained — batch video detector</title>
     <meta
       name="description"
-      content="Generate a batch of /a/{6-letter} URLs from a base host and detect how many videos each page contains."
+      content="Generate a batch of /a/{6-character} URLs from a base host, or test one known URL, and detect how many videos each page contains. Runs entirely in your browser."
     />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./assets/style.css" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A5%3C/text%3E%3C/svg%3E"
@@ -19,13 +19,51 @@
       <div class="wrap">
         <h1>🎥 Video Contained</h1>
         <p class="tagline">
-          Generate <code>/a/{6-letter}</code> URLs from a host and count the videos on each page.
+          Generate <code>/a/{6-character}</code> URLs from a host — or test one known URL — and
+          count the videos on each page. Everything runs in your browser.
         </p>
       </div>
     </header>
 
     <main class="wrap">
+      <!-- Test a known URL -->
+      <section class="card test-card">
+        <h2>Test a known URL</h2>
+        <p class="section-hint">
+          Paste any full page URL to check it directly — a good way to confirm the detector works
+          before running a batch.
+        </p>
+        <form id="single-form" autocomplete="off">
+          <div class="field">
+            <label for="single-url">Page URL</label>
+            <input
+              id="single-url"
+              name="single-url"
+              type="text"
+              inputmode="url"
+              placeholder="https://vimeo.com/76979871"
+              required
+            />
+          </div>
+          <button type="submit" class="primary">Test URL</button>
+        </form>
+        <div class="examples">
+          Try:
+          <button type="button" class="example" data-url="https://www.w3schools.com/html/html5_video.asp">
+            w3schools video page
+          </button>
+          <button type="button" class="example" data-url="https://vimeo.com/76979871">
+            a Vimeo video
+          </button>
+          <button type="button" class="example" data-url="https://example.com/">
+            example.com (no video)
+          </button>
+        </div>
+      </section>
+
+      <!-- Generate & check a batch -->
       <section class="card form-card">
+        <h2>Generate &amp; check a batch</h2>
         <form id="check-form" autocomplete="off">
           <div class="field">
             <label for="base">Base URL / host</label>
@@ -39,8 +77,8 @@
             />
             <p class="hint">
               Each generated URL looks like
-              <code><span class="host-preview">example.com</span>/a/AbcXyz</code>
-              — a 6-letter slug (upper &amp; lower case, no digits or dashes).
+              <code><span class="host-preview">example.com</span>/a/Ab3xY9</code>
+              — a 6-character slug (letters &amp; numbers, upper &amp; lower case, no dashes).
             </p>
           </div>
 
@@ -51,6 +89,22 @@
 
           <button id="submit-btn" type="submit" class="primary">Generate &amp; check</button>
         </form>
+      </section>
+
+      <section class="card options-card">
+        <label for="proxy">Fetch proxy</label>
+        <select id="proxy" aria-label="CORS proxy used to fetch pages">
+          <option value="auto">Auto — try all (default)</option>
+          <option value="allorigins">AllOrigins first</option>
+          <option value="corssh">cors.sh first</option>
+          <option value="corsproxy">corsproxy.io first</option>
+        </select>
+        <p class="section-hint">
+          Pages are fetched through a public CORS proxy because a static site can't read
+          cross-origin HTML on its own. <strong>Auto</strong> tries several proxies in turn and
+          uses the first that responds, so a single proxy being rate-limited or down won't stop a
+          check. Public proxies are best-effort — if everything fails, try again shortly.
+        </p>
       </section>
 
       <section id="status" class="status" hidden></section>
@@ -100,12 +154,15 @@
 
     <footer class="wrap site-footer">
       <p>
-        Pages are fetched server-side to read their HTML. Video Contained looks for
-        <code>&lt;video&gt;</code>, video-host <code>&lt;iframe&gt;</code> embeds, Open Graph /
-        Twitter player tags, JSON-LD <code>VideoObject</code>, and direct video-file links.
+        Detector looks for <code>&lt;video&gt;</code>, video-host <code>&lt;iframe&gt;</code>
+        embeds, Open Graph / Twitter player tags, JSON-LD <code>VideoObject</code>,
+        <code>&lt;embed&gt;</code>/<code>&lt;object&gt;</code>, and direct video-file links.
+        <a href="https://github.com/etheodore15/Video-contained" target="_blank" rel="noopener"
+          >Source on GitHub</a
+        >.
       </p>
     </footer>
 
-    <script src="./app.js"></script>
+    <script type="module" src="./assets/app.js"></script>
   </body>
 </html>

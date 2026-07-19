@@ -1,22 +1,21 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert';
 
-const test = require('node:test');
-const assert = require('node:assert');
+import { generateSlug, normalizeBase, generateUrls, ALPHABET } from '../assets/generate.js';
 
-const {
-  generateSlug,
-  normalizeBase,
-  generateUrls,
-  ALPHABET,
-} = require('../lib/urlGenerator');
-
-test('generateSlug produces 6 letters, no digits or dashes', () => {
+test('generateSlug produces 6 alphanumeric chars, no dashes', () => {
   for (let i = 0; i < 500; i += 1) {
     const slug = generateSlug();
     assert.strictEqual(slug.length, 6);
-    assert.match(slug, /^[A-Za-z]{6}$/);
+    assert.match(slug, /^[A-Za-z0-9]{6}$/);
     for (const ch of slug) assert.ok(ALPHABET.includes(ch));
   }
+});
+
+test('alphabet is letters and numbers, upper and lower case', () => {
+  assert.strictEqual(ALPHABET.length, 62);
+  assert.ok(/[A-Z]/.test(ALPHABET) && /[a-z]/.test(ALPHABET) && /[0-9]/.test(ALPHABET));
+  assert.ok(!ALPHABET.includes('-'));
 });
 
 test('normalizeBase adds https and strips paths', () => {
@@ -35,11 +34,10 @@ test('normalizeBase rejects bad input', () => {
 test('generateUrls builds count unique /a/{slug} urls', () => {
   const urls = generateUrls('example.com', 25);
   assert.strictEqual(urls.length, 25);
-  const slugs = new Set(urls.map((u) => u.slug));
-  assert.strictEqual(slugs.size, 25);
+  assert.strictEqual(new Set(urls.map((u) => u.slug)).size, 25);
   for (const { url, slug } of urls) {
     assert.strictEqual(url, `https://example.com/a/${slug}`);
-    assert.match(url, /^https:\/\/example\.com\/a\/[A-Za-z]{6}$/);
+    assert.match(url, /^https:\/\/example\.com\/a\/[A-Za-z0-9]{6}$/);
   }
 });
 
