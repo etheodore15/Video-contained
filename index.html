@@ -99,7 +99,19 @@
           <option value="corssh">cors.sh first</option>
           <option value="corsproxy">corsproxy.io first</option>
         </select>
+        <label for="depth">Scan depth</label>
+        <select id="depth" aria-label="How much of each page to read">
+          <option value="200000">Fast — first 200 KB</option>
+          <option value="1000000" selected>Standard — up to 1 MB</option>
+          <option value="0">Full — whole page</option>
+        </select>
         <p class="section-hint">
+          We only read the page <em>source</em> (never its images or videos) and stop early once
+          enough has been read — <strong>Fast</strong> reads just the top of each page, where video
+          tags and Open Graph markers usually live, so large pages don't slow the batch. Use
+          <strong>Full</strong> if a page might embed a video far down the body.
+        </p>
+        <p class="section-hint proxy-note">
           Pages are fetched through a public CORS proxy because a static site can't read
           cross-origin HTML on its own. <strong>Auto</strong> tries several proxies in turn and
           uses the first that responds, so a single proxy being rate-limited or down won't stop a

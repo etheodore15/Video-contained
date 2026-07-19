@@ -3,7 +3,7 @@ import { detectVideos } from './detect.js';
 import { fetchViaProxy, PROXIES } from './proxy.js';
 
 const MAX_URLS = 100;
-const CONCURRENCY = 4; // gentle on public proxies
+const CONCURRENCY = 6; // parallel fetches; kept modest so public proxies don't rate-limit
 
 // --- element refs ---
 const singleForm = document.getElementById('single-form');
@@ -13,6 +13,7 @@ const baseInput = document.getElementById('base');
 const countInput = document.getElementById('count');
 const submitBtn = document.getElementById('submit-btn');
 const proxySelect = document.getElementById('proxy');
+const depthSelect = document.getElementById('depth');
 const statusEl = document.getElementById('status');
 const resultsSection = document.getElementById('results-section');
 const summaryEl = document.getElementById('summary');
@@ -163,8 +164,13 @@ async function mapWithConcurrency(items, limit, worker, onProgress) {
   return results;
 }
 
+function currentMaxBytes() {
+  const v = Number(depthSelect ? depthSelect.value : 1000000);
+  return v > 0 ? v : Infinity; // 0 => Full (no cap)
+}
+
 async function processOne({ slug, url }, proxyKey) {
-  const page = await fetchViaProxy(url, proxyKey);
+  const page = await fetchViaProxy(url, proxyKey, { maxBytes: currentMaxBytes() });
   let detection = { count: 0, hasVideo: false, breakdown: null };
   if (page.html) {
     try {
